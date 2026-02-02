@@ -23,7 +23,7 @@ class LoadBalancer extends LoadBalancerReference implements Resource
         public string                $created,
         public int                   $included_traffic,
         public array                 $labels,
-        public LoadBalancerType      $loadBalancer_type,
+        public LoadBalancerType      $load_balancer_type,
         public Location              $location,
         public array                 $private_net,
         public ?Protection           $protection,
@@ -49,7 +49,7 @@ class LoadBalancer extends LoadBalancerReference implements Resource
             created: $input->created,
             included_traffic: $input->included_traffic,
             labels: get_object_vars($input->labels),
-            loadBalancer_type: LoadBalancerType::parse($input->load_balancer_type),
+            load_balancer_type: LoadBalancerType::parse($input->load_balancer_type),
             location: Location::parse($input->location),
             private_net: $input->private_net,
             protection: Protection::parse($input->protection),
@@ -281,6 +281,23 @@ class LoadBalancer extends LoadBalancerReference implements Resource
         if (!HetznerAPIClient::hasError($response)) {
             return APIResponse::create([
                 'action' => Action::parse(json_decode((string)$response->getBody())->action),
+            ], $response->getHeaders());
+        }
+
+        return null;
+    }
+
+    /**
+     * Get Metrics for specified Load Balancer.
+     * @see https://docs.hetzner.cloud/#load-balancer-actions-delete-service
+     * @throws APIException|GuzzleException
+     */
+    public function metrics(string $type, string $start, string $end, ?int $step = null): ?APIResponse
+    {
+        $response = $this->httpClient->get($this->replaceServerIdInUri('load_balancers/{id}/metrics?') . http_build_query(compact('type', 'start', 'end', 'step')));
+        if (!HetznerAPIClient::hasError($response)) {
+            return APIResponse::create([
+                'metrics' => json_decode((string)$response->getBody())->metrics,
             ], $response->getHeaders());
         }
 
